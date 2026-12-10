@@ -58,6 +58,8 @@ def main():
     urls = [base + name for name in p["images"]]
     print("images:", *urls, sep="\n  ")
     if DRY:
+        me = call("GET", "me", fields="id,username")
+        print("トークンOK。アカウント:", me.get("username"))
         print("DRY RUN: text=\n" + p["image_caption"] + "\nreply=\n" + p["threads_reply"]); return
 
     me = call("GET", "me", fields="id,username")
