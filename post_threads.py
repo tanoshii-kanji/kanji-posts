@@ -58,6 +58,7 @@ def main():
     urls = [base + name for name in p["images"]]
     print("images:", *urls, sep="\n  ")
     if DRY:
+        print(f"token check: length={len(TOKEN)} starts_with_TH={TOKEN.startswith('TH')} digits_only={TOKEN.isdigit()}")
         me = call("GET", "me", fields="id,username")
         print("トークンOK。アカウント:", me.get("username"))
         print("DRY RUN: text=\n" + p["image_caption"] + "\nreply=\n" + p["threads_reply"]); return
