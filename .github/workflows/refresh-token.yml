@@ -1,0 +1,20 @@
+name: トークン自動更新
+on:
+  schedule:
+    - cron: "0 0 1,15 * *"  # 毎月1日と15日（トークンは60日有効なので余裕あり）
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Threads トークンを延長して保存し直す
+        env:
+          OLD: ${{ secrets.THREADS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          NEW=$(curl -sf "https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token&access_token=$OLD" | python3 -c 'import json,sys;print(json.load(sys.stdin)["access_token"])')
+          test -n "$NEW"
+          gh secret set THREADS_TOKEN --repo "$GITHUB_REPOSITORY" --body "$NEW"
+          echo "更新しました"
