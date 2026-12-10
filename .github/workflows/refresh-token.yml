@@ -14,6 +14,7 @@ jobs:
           OLD: ${{ secrets.THREADS_TOKEN }}
           GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
+          OLD=$(echo "$OLD" | tr -d "[:space:]"); case "$OLD" in HAA*) OLD="T$OLD";; esac
           NEW=$(curl -sf "https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token&access_token=$OLD" | python3 -c 'import json,sys;print(json.load(sys.stdin)["access_token"])')
           test -n "$NEW"
           gh secret set THREADS_TOKEN --repo "$GITHUB_REPOSITORY" --body "$NEW"

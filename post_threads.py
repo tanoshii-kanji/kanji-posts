@@ -5,6 +5,8 @@ import json, os, sys, time, datetime, urllib.parse, urllib.request
 
 API = "https://graph.threads.net/v1.0"
 TOKEN = "".join(os.environ["THREADS_TOKEN"].split())  # 空白や改行が混じっても大丈夫に
+if TOKEN.startswith("HAA"):  # コピーのとき先頭の T が欠けた場合の補正
+    TOKEN = "T" + TOKEN
 REPO = os.environ["GITHUB_REPOSITORY"]          # 例: tanoshii-kanji/kanji-posts
 BRANCH = os.environ.get("BRANCH", "main")
 JST = datetime.timezone(datetime.timedelta(hours=9))
@@ -58,7 +60,6 @@ def main():
     urls = [base + name for name in p["images"]]
     print("images:", *urls, sep="\n  ")
     if DRY:
-        print(f"token check: length={len(TOKEN)} head={TOKEN[:3]!r} digits_only={TOKEN.isdigit()}")
         me = call("GET", "me", fields="id,username")
         print("トークンOK。アカウント:", me.get("username"))
         print("DRY RUN: text=\n" + p["image_caption"] + "\nreply=\n" + p["threads_reply"]); return
