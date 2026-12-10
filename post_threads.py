@@ -4,7 +4,7 @@ GitHub Actions から毎日動く。必要な環境変数: THREADS_TOKEN, GITHUB
 import json, os, sys, time, datetime, urllib.parse, urllib.request
 
 API = "https://graph.threads.net/v1.0"
-TOKEN = os.environ["THREADS_TOKEN"]
+TOKEN = "".join(os.environ["THREADS_TOKEN"].split())  # 空白や改行が混じっても大丈夫に
 REPO = os.environ["GITHUB_REPOSITORY"]          # 例: tanoshii-kanji/kanji-posts
 BRANCH = os.environ.get("BRANCH", "main")
 JST = datetime.timezone(datetime.timedelta(hours=9))
