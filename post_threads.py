@@ -76,15 +76,13 @@ def main():
     if DRY:
         print("DRY RUN: text=\n" + p["image_caption"] + "\nreply=\n" + p["threads_reply"]); return 0
 
-    # 重複チェック：直近の投稿に同じ本文があれば投稿しない
-    recent = call("GET", f"{uid}/threads", fields="id,text,timestamp", limit="10").get("data", [])
+    # 重複チェック：今日(JST)すでにこのアカウントの投稿があれば、自動実行では投稿しない（1日1回）
+    recent = call("GET", f"{uid}/threads", fields="id,timestamp", limit="10").get("data", [])
     for t in recent:
-        if (t.get("text") or "").strip() == p["image_caption"].strip() and DATE not in ("",):
-            # 同じ本文は毎日共通なので、同じ日(JST)に既に出ていたら重複とみなす
-            ts = datetime.datetime.strptime(t["timestamp"], "%Y-%m-%dT%H:%M:%S%z").astimezone(JST).date().isoformat()
-            if ts == TODAY:
-                open(os.path.join(folder, "POSTED"), "w").write(f"{t['id']}\n")
-                log("スキップ", DATE, t["id"], note="今日すでに投稿あり（重複防止）"); print("今日はすでに投稿済み"); return 0
+        ts = datetime.datetime.strptime(t["timestamp"], "%Y-%m-%dT%H:%M:%S%z").astimezone(JST).date().isoformat()
+        if ts == TODAY and TRIGGER == "schedule":
+            print("今日はすでに投稿があるのでスキップ:", t["id"])
+            return 0
 
     children = [call("POST", f"{uid}/threads", media_type="IMAGE", image_url=u, is_carousel_item="true")["id"] for u in urls]
     for c in children: wait_ready(c)
