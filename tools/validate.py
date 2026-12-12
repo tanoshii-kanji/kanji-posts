@@ -1,8 +1,9 @@
 """投稿データの点検。問題があれば終了コード1で止める（投稿しない）。
-- 7枚の画像と post.json がそろっているか
+- 画像と post.json がそろっているか（format 2＝問題→ヒント→答えの10枚、それより前の投稿済み分は7枚）
 - 問題・答えが空でないか、答えが「ひらがな/カタカナ」だけか
 - 同じ漢字が過去や他の日と重複していないか
-- 答えコメントの答えが1問目と一致しているか
+- format 2：答えコメントに答え（読み）が入っていないか（最初から答えが見えないように）
+  それより前：答えコメントの答えが1問目と一致しているか
 使い方: python tools/validate.py [日付]（日付を渡すとその日を重点チェック）
 """
 import json, os, re, sys, glob
@@ -22,10 +23,17 @@ for pj in sorted(glob.glob(os.path.join(ROOT, "posts", "*", "post.json"))):
         if k in seen: errors.append(f"{date}: 「{k}」が {seen[k]} と重複")
         seen.setdefault(k, date)
     imgs = p.get("images", [])
-    if len(imgs) != 7: errors.append(f"{date}: 画像が7枚ではありません ({len(imgs)})")
+    fmt = p.get("format", 1)
+    want = 10 if fmt == 2 else 7
+    if len(imgs) != want: errors.append(f"{date}: 画像が{want}枚ではありません ({len(imgs)})")
+    if fmt == 2:
+        kinds = [im.split("_")[1][0] for im in imgs]
+        if kinds != list("qhaqhaqhae"): errors.append(f"{date}: 画像の並びが 問題→ヒント→答え になっていません {imgs}")
+        spoil = [x for q in qs for x in (q.get("reading"), q.get("also")) if x and (x in p.get("threads_reply", "") or x in p.get("image_caption", ""))]
+        if spoil: errors.append(f"{date}: 本文か答えコメントに答えが入っています {spoil}")
     for im in imgs:
         if not os.path.exists(os.path.join(os.path.dirname(pj), im)): errors.append(f"{date}: 画像がありません {im}")
-    if qs and "threads_reply" in p and qs[0]["reading"] not in p["threads_reply"] and date != "2026-12-11":
+    if fmt != 2 and qs and "threads_reply" in p and qs[0]["reading"] not in p["threads_reply"] and date != "2026-12-11":
         errors.append(f"{date}: 答えコメントと1問目の答えが一致しません")
     for key in ("image_caption", "threads_reply"):
         t = p.get(key, "")
