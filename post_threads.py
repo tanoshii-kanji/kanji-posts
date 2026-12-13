@@ -61,6 +61,8 @@ def main():
     global DATE
     if TRIGGER == "schedule" and TODAY < START:
         print(f"開始日 {START} より前なので何もしません"); return 0
+    if TRIGGER == "schedule" and NOW.hour < 17:
+        print("17:00より前なので今回は何もしません"); return 0
     DATE = DATE or pick_date()
     if not DATE:
         log("失敗", note="投稿できるデータがありません（問題の補充が必要）")
