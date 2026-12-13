@@ -23,7 +23,7 @@ def build(day):
     out = os.path.join(ROOT, "posts", day["date"]); os.makedirs(out, exist_ok=True)
     if os.path.exists(os.path.join(out, "POSTED")): sys.exit(f"{day['date']} は投稿済みなので作り直しません")
     for x in os.listdir(out):
-        if x.endswith(".png"): os.remove(os.path.join(out, x))
+        if x.endswith((".png", ".jpg")): os.remove(os.path.join(out, x))
     n = 1
     for i, q in enumerate(day["questions"]):
         k, r, h = q["kanji"], q["reading"], q["hint"]
@@ -54,6 +54,10 @@ def build(day):
     c(d, 330, "何問読めた？", f(110), WH); c(d, 510, "コメントで教えてね", f(64), Y)
     c(d, 700, "毎日3問 更新中！", f(56), WH); c(d, 790, "フォローしておくと見つけやすいよ", f(50), G); c(d, 900, "@tanoshii.kanji", f(50), G)
     im.save(os.path.join(out, f"{n:02d}_end.png"))
+    # Instagram は JPEG しか受け付けないので、同じ名前の .jpg も作る（Threads は PNG のまま）
+    for x in sorted(os.listdir(out)):
+        if x.endswith(".png"):
+            Image.open(os.path.join(out, x)).convert("RGB").save(os.path.join(out, x[:-4] + ".jpg"), quality=92)
     q = day["questions"][0]
     post = {
         "format": 2, "date": day["date"], "theme": day["theme"], "level": day.get("level", ""),

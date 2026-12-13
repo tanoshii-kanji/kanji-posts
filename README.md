@@ -4,3 +4,9 @@
 - 投稿が終わった日のフォルダには `POSTED` という印ができます。
 - 止めたいとき：GitHub の「Actions」→「毎日の漢字クイズ投稿」→ 右上「…」→「Disable workflow」。
 - 詳しい運用手順は [docs/運用手順.md](docs/運用手順.md)
+
+## Instagram への同時投稿（準備済み・トークン待ち）
+- Threads に投稿したすぐあとに、同じ10枚（JPEG）と本文を Instagram（tanoshii.kanji）にも投稿します（post_instagram.py）。
+- GitHub の Secrets に `INSTAGRAM_TOKEN` を入れるまでは何もしません。12/13 の分から対象で、過去分はまとめて出しません。
+- 1日1回だけ。投稿すると posts/<日付>/IG_POSTED と logs/ig_post_log.csv に記録します。
+- トークンは「トークン自動更新」で Threads と一緒に毎月1日・15日に延長します。

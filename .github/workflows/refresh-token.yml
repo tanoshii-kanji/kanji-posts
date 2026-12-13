@@ -19,3 +19,14 @@ jobs:
           test -n "$NEW"
           gh secret set THREADS_TOKEN --repo "$GITHUB_REPOSITORY" --body "$NEW"
           echo "更新しました"
+      - name: Instagram トークンを延長して保存し直す（未設定なら何もしない）
+        env:
+          OLD: ${{ secrets.INSTAGRAM_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          OLD=$(echo "$OLD" | tr -d "[:space:]")
+          if [ -z "$OLD" ]; then echo "INSTAGRAM_TOKEN 未設定のためスキップ"; exit 0; fi
+          NEW=$(curl -sf "https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=$OLD" | python3 -c 'import json,sys;print(json.load(sys.stdin)["access_token"])')
+          test -n "$NEW"
+          gh secret set INSTAGRAM_TOKEN --repo "$GITHUB_REPOSITORY" --body "$NEW"
+          echo "更新しました"

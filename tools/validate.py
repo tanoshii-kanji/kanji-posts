@@ -27,6 +27,9 @@ for pj in sorted(glob.glob(os.path.join(ROOT, "posts", "*", "post.json"))):
     want = 10 if fmt == 2 else 7
     if len(imgs) != want: errors.append(f"{date}: 画像が{want}枚ではありません ({len(imgs)})")
     if fmt == 2:
+        jpgs = [os.path.splitext(x)[0] + ".jpg" for x in imgs]
+        nojpg = [x for x in jpgs if not os.path.exists(os.path.join(ROOT, "posts", date, x))] if not os.path.exists(os.path.join(ROOT, "posts", date, "POSTED")) else []
+        if nojpg: errors.append(f"{date}: Instagram 用の JPEG がありません {nojpg}")
         kinds = [im.split("_")[1][0] for im in imgs]
         if kinds != list("qhaqhaqhae"): errors.append(f"{date}: 画像の並びが 問題→ヒント→答え になっていません {imgs}")
         spoil = [x for q in qs for x in (q.get("reading"), q.get("also")) if x and (x in p.get("threads_reply", "") or x in p.get("image_caption", ""))]
