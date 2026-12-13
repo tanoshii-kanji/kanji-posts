@@ -10,8 +10,11 @@ GitHub Actions の毎日の投稿で、Threads のすぐあとに動く。
 """
 import csv, json, os, sys, time, datetime, urllib.parse, urllib.request
 
-API = "https://graph.instagram.com/v21.0"
 TOKEN = "".join(os.environ.get("INSTAGRAM_TOKEN", "").split())
+# トークンの種類で窓口を切り替える：IG… は Instagramログイン用、それ以外（EAA… 無期限のシステムユーザー）は Facebook 経由
+IG_LOGIN = TOKEN.startswith("IG")
+API = "https://graph.instagram.com/v21.0" if IG_LOGIN else "https://graph.facebook.com/v21.0"
+IG_USER_ID = os.environ.get("IG_USER_ID", "17841474298275403")  # tanoshii.kanji
 REPO = os.environ.get("GITHUB_REPOSITORY", "tanoshii-kanji/kanji-posts")
 BRANCH = os.environ.get("BRANCH", "main")
 JST = datetime.timezone(datetime.timedelta(hours=9))
@@ -61,6 +64,27 @@ def wait_ready(cid):
     raise Fail("container not ready (5分待っても準備できず)")
 
 
+def find_account():
+    """投稿先の Instagram アカウントIDを調べる"""
+    if IG_LOGIN:
+        me = call("GET", "me", fields="user_id,username")
+        return me, me.get("user_id") or me["id"]
+    errors = []
+    try:
+        me = call("GET", IG_USER_ID, fields="id,username")
+        return me, me["id"]
+    except Fail as e:
+        errors.append(str(e))
+    try:
+        for pg in call("GET", "me/accounts", fields="instagram_business_account{id,username}").get("data", []):
+            ig = pg.get("instagram_business_account")
+            if ig:
+                return ig, ig["id"]
+    except Fail as e:
+        errors.append(str(e))
+    raise Fail("Instagramアカウントが見つかりません: " + " / ".join(errors))
+
+
 def pick_date():
     """Threads に投稿済みで Instagram に未投稿の、一番新しい日（開始日以降・今日まで）"""
     for d in sorted(os.listdir("posts"), reverse=True):
@@ -90,8 +114,7 @@ def main():
     if not 2 <= len(names) <= 10:
         raise Fail(f"Instagram のカルーセルは2〜10枚です（{len(names)}枚）")
     urls = [f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/{folder}/{n}" for n in names]
-    me = call("GET", "me", fields="user_id,username")
-    uid = me.get("user_id") or me["id"]
+    me, uid = find_account()
     print("トークンOK。アカウント:", me.get("username"), "\npost date:", DATE, "\nimages:", *urls, sep="\n  ")
     if DRY:
         print("DRY RUN: caption=\n" + p["image_caption"]); return 0

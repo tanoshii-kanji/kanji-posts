@@ -26,6 +26,7 @@ jobs:
         run: |
           OLD=$(echo "$OLD" | tr -d "[:space:]")
           if [ -z "$OLD" ]; then echo "INSTAGRAM_TOKEN 未設定のためスキップ"; exit 0; fi
+          case "$OLD" in IG*) ;; *) echo "無期限トークンなので更新不要"; exit 0;; esac
           NEW=$(curl -sf "https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=$OLD" | python3 -c 'import json,sys;print(json.load(sys.stdin)["access_token"])')
           test -n "$NEW"
           gh secret set INSTAGRAM_TOKEN --repo "$GITHUB_REPOSITORY" --body "$NEW"
