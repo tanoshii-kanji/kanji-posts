@@ -18,6 +18,7 @@ on:
         required: false
 permissions:
   contents: write
+  issues: write          # 問題の在庫が少なくなったらお知らせ（Issue）を作るため
 concurrency:
   group: post            # 同時に2つ動いて二重投稿しないように
   cancel-in-progress: false
@@ -49,3 +50,19 @@ jobs:
           git config user.email "kanji-bot@users.noreply.github.com"
           git add posts/*/POSTED posts/*/IG_POSTED logs/ 2>/dev/null || true
           git diff --cached --quiet || (git commit -m "投稿記録 $(TZ=Asia/Tokyo date '+%F %H:%M')" && git pull --rebase -q && git push)
+      - name: 問題の在庫チェック（残り7日分以下ならお知らせを作る）
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LEFT=$(for d in posts/*/; do [ -f "$d/post.json" ] && [ ! -f "$d/POSTED" ] && echo x; done | wc -l)
+          LAST=$(ls posts | sort | tail -1)
+          echo "未投稿の在庫: ${LEFT}日分（最後は ${LAST}）"
+          if [ "$LEFT" -le 7 ]; then
+            TITLE="問題の在庫が残りわずかです"
+            OPEN=$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&per_page=100" -q "[.[] | select(.title==\"$TITLE\")] | length")
+            if [ "$OPEN" = "0" ]; then
+              gh api "repos/${GITHUB_REPOSITORY}/issues" -f title="$TITLE" -f body="未投稿の問題が残り${LEFT}日分です（最後は ${LAST} の分）。クレアに「漢字クイズの問題を補充して」と頼んでください。補充したらこのお知らせは閉じてください。" >/dev/null
+              echo "お知らせを作りました"
+            fi
+          fi
